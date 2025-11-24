@@ -1,0 +1,75 @@
+========================================
+  COMANDOS PARA EJECUTAR LA APP
+========================================
+
+OPCIÓN 1: Script Automático (Recomendado)
+------------------------------------------
+.\ejecutar-app.ps1
+
+Este script abre 2 ventanas:
+  - Backend (Flask) en puerto 5000
+  - Frontend (React) en puerto 5173
+
+
+OPCIÓN 2: Manual - Dos Terminales
+------------------------------------------
+
+TERMINAL 1 - Backend:
+  python app.py
+
+TERMINAL 2 - Frontend:
+  cd app-movil
+  npm run dev
+
+
+OPCIÓN 3: Solo Backend (Dashboard Web)
+------------------------------------------
+  python app.py
+
+Luego abre: http://localhost:5000
+
+
+OPCIÓN 4: Solo Frontend (App Móvil)
+------------------------------------------
+  cd app-movil
+  npm run dev
+
+Luego abre: http://localhost:5173
+
+
+========================================
+  URLs DESPUÉS DE INICIAR
+========================================
+
+Backend/Dashboard:
+  http://localhost:5000
+
+App Móvil:
+  http://localhost:5173
+
+API:
+  http://localhost:5000/api/reportes
+
+
+========================================
+  ACCESO DESDE CELULAR
+========================================
+
+1. Encuentra la IP de tu PC:
+   Windows: ipconfig
+   Busca "IPv4 Address" (ej: 192.168.1.100)
+
+2. Desde tu celular (misma red WiFi):
+   http://TU_IP:5173
+
+Ejemplo: http://192.168.1.100:5173
+
+
+========================================
+  DETENER LA APP
+========================================
+
+Presiona Ctrl+C en cada terminal que esté corriendo
+
+
+

@@ -1,0 +1,80 @@
+═══════════════════════════════════════════════════════════════
+  SOLUCIÓN A LOS ERRORES
+═══════════════════════════════════════════════════════════════
+
+PROBLEMA 1: ERRORES DEL PUERTO COM3 (ARDUINO)
+───────────────────────────────────────────────────────────────
+✅ SOLUCIONADO: Cambié el valor por defecto de SERIAL_ENABLED
+   de "true" a "false"
+
+AHORA:
+1. Detén el backend (Ctrl+C en la terminal)
+2. Reinicia el backend: python app.py
+3. Ya NO deberías ver errores del puerto COM3
+
+Si quieres usar el Arduino después:
+  $env:SERIAL_ENABLED="true"
+  python app.py
+
+───────────────────────────────────────────────────────────────
+
+PROBLEMA 2: ERROR AL ENVIAR REPORTES DESDE LA APP
+───────────────────────────────────────────────────────────────
+
+Para diagnosticar el error:
+
+1. Abre la consola del navegador (F12 > Console)
+2. Intenta enviar un reporte
+3. Copia el error exacto que aparece
+
+ERRORES COMUNES:
+
+❌ "Failed to fetch" o "Network error"
+   → El backend no está corriendo
+   → Solución: Asegúrate de que python app.py esté corriendo
+
+❌ "CORS policy" o errores de CORS
+   → El backend no permite requests desde el frontend
+   → Solución: Ya está configurado, pero verifica que el backend
+     esté corriendo en http://localhost:5000
+
+❌ "Faltan campos obligatorios"
+   → El formato del payload no es correcto
+   → Solución: Verifica que la app esté enviando:
+     {
+       "emergencyType": "fire",
+       "locationData": {
+         "latitude": 10.4715,
+         "longitude": -73.2701,
+         "altitude": 0
+       },
+       "details": "texto"
+     }
+
+❌ "La latitud debe estar entre -90 y 90"
+   → Coordenadas inválidas
+   → Solución: Verifica que el GPS esté funcionando
+
+───────────────────────────────────────────────────────────────
+
+VERIFICACIÓN RÁPIDA:
+───────────────────────────────────────────────────────────────
+
+1. Backend corriendo:
+   http://localhost:5000/api/reportes
+   Debe devolver JSON con reportes
+
+2. App corriendo:
+   http://localhost:5173
+   Debe mostrar la pantalla de inicio
+
+3. Probar envío:
+   - Abre la consola del navegador (F12)
+   - Intenta enviar un reporte
+   - Revisa los errores en la consola
+
+═══════════════════════════════════════════════════════════════
+
+
+
+

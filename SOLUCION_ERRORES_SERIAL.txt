@@ -1,0 +1,52 @@
+═══════════════════════════════════════════════════════════════
+  SOLUCIÓN: Errores de Puerto Serial
+═══════════════════════════════════════════════════════════════
+
+Los errores que ves son porque el sistema intenta conectarse
+al puerto Serial (COM3) donde debería estar el Arduino, pero
+no está conectado.
+
+═══════════════════════════════════════════════════════════════
+  SOLUCIÓN RÁPIDA:
+═══════════════════════════════════════════════════════════════
+
+Ya corregí el código para que NO intente conectarse al Serial
+por defecto. 
+
+AHORA:
+1. Detén el backend (Ctrl+C en la terminal donde corre)
+2. Inicia el backend de nuevo: python app.py
+3. Ya no deberías ver esos errores
+
+═══════════════════════════════════════════════════════════════
+  SI QUIERES USAR EL ARDUINO DESPUÉS:
+═══════════════════════════════════════════════════════════════
+
+Cuando tengas el Arduino conectado, puedes habilitarlo así:
+
+Windows PowerShell:
+  $env:SERIAL_ENABLED="true"
+  python app.py
+
+O modifica el código en app.py línea 37:
+  app.config.setdefault("SERIAL_ENABLED", "true")
+
+═══════════════════════════════════════════════════════════════
+  IMPORTANTE:
+═══════════════════════════════════════════════════════════════
+
+El backend está funcionando correctamente en:
+  http://127.0.0.1:5000
+
+Los errores del Serial NO afectan:
+  - El dashboard web
+  - La API de reportes desde la app móvil
+  - La funcionalidad básica
+
+Solo afectan la recepción de datos desde el Arduino.
+
+═══════════════════════════════════════════════════════════════
+
+
+
+

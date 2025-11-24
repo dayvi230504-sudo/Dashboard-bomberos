@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Panel IoT - Botón de Pánico</title>
+    <!-- Recursos de estilo principales -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  </head>
+  <body class="bg-light">
+    <!-- Barra superior con título y estado general -->
+    <nav class="navbar navbar-dark bg-dark shadow-sm">
+      <div class="container-fluid">
+        <span class="navbar-brand mb-0 h1">Panel de Monitoreo Local</span>
+        <div class="text-white small">
+          {% if ultimo %}
+            Último evento: <span id="ultima-fecha">{{ ultimo.fecha }}</span>
+          {% else %}
+            Sin eventos registrados aún
+          {% endif %}
+        </div>
+      </div>
+    </nav>
+
+    <!-- Contenido principal -->
+    <main class="container-fluid py-4">
+      <div class="row g-4 mb-3">
+        <div class="col-12 col-xl-3">
+          <div class="stat-card bg-primary-subtle border-0 shadow-sm h-100">
+            <div class="stat-icon text-primary">
+              <i class="bi bi-pin-map-fill"></i>
+            </div>
+            <div class="stat-body">
+              <span class="label">Total de reportes</span>
+              <span class="value" id="stat-total">{{ reportes|length }}</span>
+            </div>
+          </div>
+        </div>
+        <div class="col-12 col-xl-3">
+          <div class="stat-card bg-danger-subtle border-0 shadow-sm h-100">
+            <div class="stat-icon text-danger">
+              <i class="bi bi-exclamation-triangle-fill"></i>
+            </div>
+            <div class="stat-body">
+              <span class="label">Alarmas activadas</span>
+              <span class="value" id="stat-alarmas">
+                {{
+                  reportes
+                  |selectattr("alarma", "equalto", 1)
+                  |list
+                  |length
+                }}
+              </span>
+            </div>
+          </div>
+        </div>
+        <div class="col-12 col-xl-3">
+          <div class="stat-card bg-success-subtle border-0 shadow-sm h-100">
+            <div class="stat-icon text-success">
+              <i class="bi bi-shield-check"></i>
+            </div>
+            <div class="stat-body">
+              <span class="label">Estado actual</span>
+              <span class="value" id="stat-estado">
+                {% if ultimo %}
+                  {% if ultimo.alarma == 1 %}Alarma{% else %}Normal{% endif %}
+                {% else %}
+                  Sin datos
+                {% endif %}
+              </span>
+            </div>
+          </div>
+        </div>
+        <div class="col-12 col-xl-3">
+          <div class="stat-card bg-dark-subtle border-0 shadow-sm h-100">
+            <div class="stat-icon text-dark">
+              <i class="bi bi-geo-alt-fill"></i>
+            </div>
+            <div class="stat-body">
+              <span class="label">Última posición</span>
+              <span class="value small-text" id="stat-posicion">
+                {% if ultimo %}
+                  {{ '%.5f'|format(ultimo.latitud) }}, {{ '%.5f'|format(ultimo.longitud) }}
+                {% else %}
+                  —
+                {% endif %}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-4">
+        <!-- Sección del mapa -->
+        <section class="col-12 col-lg-8">
+          <div class="card shadow-lg border-0 h-100 glass-card">
+            <div class="card-body d-flex flex-column gap-3">
+              <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                <div>
+                  <h5 class="mb-0">Mapa de ubicaciones</h5>
+                  <small class="text-muted">Actualización automática cada 5 segundos</small>
+                </div>
+                <button id="btn-actualizar" class="btn btn-primary btn-sm">
+                  <span class="spinner-border spinner-border-sm d-none" id="spinner" role="status" aria-hidden="true"></span>
+                  <span>Actualizar ahora</span>
+                </button>
+              </div>
+              <div class="map-wrapper position-relative flex-grow-1 rounded">
+                <div id="mapa" class="rounded"></div>
+                <div id="map-empty" class="map-empty d-flex flex-column align-items-center justify-content-center gap-2">
+                  <i class="bi bi-geo-alt fs-1 text-secondary"></i>
+                  <p class="mb-0 text-secondary small text-center">
+                    Aún no hay coordenadas válidas para mostrar.<br>
+                    Cuando llegue un reporte con ubicación, aparecerá aquí.
+                  </p>
+                </div>
+                <div class="map-legend shadow-sm">
+                  <h6 class="legend-title">Leyenda</h6>
+                  <div class="legend-item">
+                    <span class="legend-dot alarm"></span>
+                    <span>Alarma activa</span>
+                  </div>
+                  <div class="legend-item">
+                    <span class="legend-dot normal"></span>
+                    <span>Estado normal</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Panel lateral con lista de reportes -->
+        <section class="col-12 col-lg-4">
+          <div class="card shadow-lg border-0 h-100 glass-card">
+            <div class="card-body d-flex flex-column gap-3">
+              <div class="d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Historial de eventos</h5>
+                <span class="badge bg-dark-subtle text-dark-emphasis fw-semibold">
+                  Registro en vivo
+                </span>
+              </div>
+              
+              <!-- Tabs para separar por origen -->
+              <ul class="nav nav-tabs" id="reportTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link active" id="todos-tab" data-bs-toggle="tab" data-bs-target="#todos" type="button" role="tab">
+                    Todos
+                  </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link" id="boton-tab" data-bs-toggle="tab" data-bs-target="#boton" type="button" role="tab">
+                    <i class="bi bi-exclamation-triangle-fill text-danger"></i> Botón Pánico
+                  </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link" id="app-tab" data-bs-toggle="tab" data-bs-target="#app" type="button" role="tab">
+                    <i class="bi bi-phone-fill text-primary"></i> App Móvil
+                  </button>
+                </li>
+              </ul>
+              
+              <div class="tab-content flex-grow-1" id="reportTabsContent">
+                <!-- Tab: Todos -->
+                <div class="tab-pane fade show active" id="todos" role="tabpanel">
+                  <div class="table-responsive flex-grow-1 rounded overflow-hidden" style="max-height: 500px; overflow-y: auto;">
+                    <table class="table align-middle mb-0" id="tabla-reportes-todos">
+                      <thead class="table-light sticky-top">
+                        <tr>
+                          <th>Fecha</th>
+                          <th>Origen</th>
+                          <th>Estado</th>
+                          <th>Nota</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {% if reportes %}
+                          {% for r in reportes %}
+                            <tr data-id="{{ r.id }}" data-lat="{{ r.latitud }}" data-lon="{{ r.longitud }}" 
+                                class="{{ 'table-danger' if r.alarma == 1 else 'table-success' }}"
+                                data-origen="{{ r.get('origen', 'boton_panico') }}">
+                              <td class="small">{{ r.fecha }}</td>
+                              <td class="small">
+                                {% if r.get('origen') == 'app_movil' %}
+                                  <span class="badge bg-primary"><i class="bi bi-phone-fill"></i> App</span>
+                                {% else %}
+                                  <span class="badge bg-danger"><i class="bi bi-exclamation-triangle-fill"></i> Botón</span>
+                                {% endif %}
+                              </td>
+                              <td class="fw-semibold">
+                                {% if r.alarma == 1 %}
+                                  <span class="status-pill bg-danger-subtle text-danger-emphasis">
+                                    <span class="dot alarm"></span> Alarma
+                                  </span>
+                                {% else %}
+                                  <span class="status-pill bg-success-subtle text-success-emphasis">
+                                    <span class="dot normal"></span> Normal
+                                  </span>
+                                {% endif %}
+                              </td>
+                              <td class="small text-muted">{{ r.nota or '—' }}</td>
+                            </tr>
+                          {% endfor %}
+                        {% else %}
+                          <tr>
+                            <td colspan="4" class="text-center text-muted py-4">No hay reportes cargados.</td>
+                          </tr>
+                        {% endif %}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+                
+                <!-- Tab: Botón Pánico -->
+                <div class="tab-pane fade" id="boton" role="tabpanel">
+                  <div class="table-responsive flex-grow-1 rounded overflow-hidden" style="max-height: 500px; overflow-y: auto;">
+                    <table class="table align-middle mb-0" id="tabla-reportes-boton">
+                      <thead class="table-light sticky-top">
+                        <tr>
+                          <th>Fecha</th>
+                          <th>Estado</th>
+                          <th>Nota</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {% if reportes %}
+                          {% for r in reportes %}
+                            {% if r.get('origen', 'boton_panico') == 'boton_panico' %}
+                              <tr data-id="{{ r.id }}" data-lat="{{ r.latitud }}" data-lon="{{ r.longitud }}" 
+                                  class="{{ 'table-danger' if r.alarma == 1 else 'table-success' }}">
+                                <td class="small">{{ r.fecha }}</td>
+                                <td class="fw-semibold">
+                                  {% if r.alarma == 1 %}
+                                    <span class="status-pill bg-danger-subtle text-danger-emphasis">
+                                      <span class="dot alarm"></span> Alarma
+                                    </span>
+                                  {% else %}
+                                    <span class="status-pill bg-success-subtle text-success-emphasis">
+                                      <span class="dot normal"></span> Normal
+                                    </span>
+                                  {% endif %}
+                                </td>
+                                <td class="small text-muted">{{ r.nota or '—' }}</td>
+                              </tr>
+                            {% endif %}
+                          {% endfor %}
+                        {% else %}
+                          <tr>
+                            <td colspan="3" class="text-center text-muted py-4">No hay reportes de botón de pánico.</td>
+                          </tr>
+                        {% endif %}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+                
+                <!-- Tab: App Móvil -->
+                <div class="tab-pane fade" id="app" role="tabpanel">
+                  <div class="table-responsive flex-grow-1 rounded overflow-hidden" style="max-height: 500px; overflow-y: auto;">
+                    <table class="table align-middle mb-0" id="tabla-reportes-app">
+                      <thead class="table-light sticky-top">
+                        <tr>
+                          <th>Fecha</th>
+                          <th>Usuario</th>
+                          <th>Tipo</th>
+                          <th>Estado</th>
+                          <th>Nota</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {% if reportes %}
+                          {% for r in reportes %}
+                            {% if r.get('origen') == 'app_movil' %}
+                              <tr data-id="{{ r.id }}" data-lat="{{ r.latitud }}" data-lon="{{ r.longitud }}" 
+                                  class="{{ 'table-danger' if r.alarma == 1 else 'table-success' }}">
+                                <td class="small">{{ r.fecha }}</td>
+                                <td class="small">
+                                  {% if r.get('usuario_nombre') %}
+                                    <span class="badge bg-info">{{ r.usuario_nombre }}</span>
+                                  {% else %}
+                                    <span class="text-muted">—</span>
+                                  {% endif %}
+                                </td>
+                                <td class="small">
+                                  {% if r.get('tipo_emergencia') %}
+                                    <span class="badge bg-secondary">{{ r.tipo_emergencia }}</span>
+                                  {% else %}
+                                    <span class="text-muted">—</span>
+                                  {% endif %}
+                                </td>
+                                <td class="fw-semibold">
+                                  {% if r.alarma == 1 %}
+                                    <span class="status-pill bg-danger-subtle text-danger-emphasis">
+                                      <span class="dot alarm"></span> Alarma
+                                    </span>
+                                  {% else %}
+                                    <span class="status-pill bg-success-subtle text-success-emphasis">
+                                      <span class="dot normal"></span> Normal
+                                    </span>
+                                  {% endif %}
+                                </td>
+                                <td class="small text-muted">{{ r.nota or '—' }}</td>
+                              </tr>
+                            {% endif %}
+                          {% endfor %}
+                        {% else %}
+                          <tr>
+                            <td colspan="5" class="text-center text-muted py-4">No hay reportes de app móvil.</td>
+                          </tr>
+                        {% endif %}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Variables iniciales para el script -->
+    <script>
+      window.__REPORTES__ = {{ reportes|tojson }};
+    </script>
+    <!-- Dependencias de JavaScript -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="{{ url_for('static', filename='main.js') }}"></script>
+  </body>
+</html>
+

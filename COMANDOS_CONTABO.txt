@@ -1,0 +1,76 @@
+========================================
+  COMANDOS PARA EJECUTAR EN CONTABO
+========================================
+
+PASO 1: Subir archivos al servidor
+-----------------------------------
+Desde tu computadora, sube TODA la carpeta Dashboard a /var/www/
+
+Usando WinSCP o FileZilla:
+  - Conéctate por SFTP a tu servidor Contabo
+  - Sube la carpeta Dashboard completa a /var/www/
+
+O usando SCP desde PowerShell:
+  scp -r Dashboard usuario@tu-servidor:/var/www/
+
+
+PASO 2: Conectarse al servidor
+-----------------------------------
+ssh usuario@tu-servidor-contabo
+
+
+PASO 3: Ir al directorio
+-----------------------------------
+cd /var/www/Dashboard
+
+
+PASO 4: Ejecutar script de instalación
+-----------------------------------
+chmod +x instalar-en-contabo.sh
+sudo bash instalar-en-contabo.sh
+
+El script te pedirá:
+  - Tu dominio (ej: mi-servidor.com)
+  - Si quieres configurar HTTPS ahora
+
+
+PASO 5: Verificar que funciona
+-----------------------------------
+# Ver logs del backend
+sudo journalctl -u syreiax -f
+
+# Ver estado del servicio
+sudo systemctl status syreiax
+
+# Probar URLs
+curl http://localhost:5000/api/reportes
+
+
+PASO 6: Si algo falla
+-----------------------------------
+# Ver logs de errores
+sudo journalctl -u syreiax -n 50
+
+# Reiniciar servicio
+sudo systemctl restart syreiax
+
+# Verificar Nginx
+sudo nginx -t
+sudo tail -f /var/log/nginx/error.log
+
+
+========================================
+  URLs FINALES
+========================================
+
+Una vez instalado, tu app estará en:
+  - Dashboard: http://tu-dominio.com/
+  - App Móvil: http://tu-dominio.com/app/
+  - API: http://tu-dominio.com/api/reportes
+
+IMPORTANTE: Configura HTTPS para móviles:
+  sudo certbot --nginx -d tu-dominio.com -d www.tu-dominio.com
+
+
+
+
